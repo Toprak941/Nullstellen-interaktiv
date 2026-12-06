@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wie viele Nullstellen hat der Graph? – interaktiv</title>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: klare Arbeitsaufträge in Sie-Form, kurze Rückmeldungen, wie ein gutes EF-Arbeitsblatt.
+   IDEA: ein Arbeitsblatt auf dem iPad, dessen Graphen man bewegen kann – Kopfzeile TO | Thema | AB.
+   PICTURE: Koordinatensysteme, in denen Nullstellen magenta und Hoch-/Tiefpunkte orange aufleuchten.
+   COLOUR and TYPE: neutrales Hellgrau, weiße Blätter, Oxford-Blau für Struktur, Magenta/Orange als Akzente; Red Hat.
+   LAYOUT: eine Spalte wie ein Blatt, oben fixierte Punkteleiste, fünf Aufgaben, Auswertung am Ende. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f1f1ef,#161616);--paper:light-dark(#fff,#232323);--ink:light-dark(#0b1f4b,#e8edf8);
+ --soft:light-dark(#5b6170,#a9b0bf);--line:light-dark(#dcdcd8,#3a3a3a);--grid:light-dark(#ececea,#2c2c2c);
+ --blue:light-dark(#1d5fd1,#6ea2ff);--ghost:light-dark(#9aa0ad,#666c78);--mag:#e0115f;--or:light-dark(#d9730d,#ffaa55);
+ --ok:light-dark(#0d7a4f,#3fd39a);--okbg:light-dark(#e5f6ed,#0c2e22);--bad:light-dark(#c2183f,#ff7a9c);--badbg:light-dark(#fdecf1,#3a1020);--band:#0b1f4b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Red Hat Text",system-ui,-apple-system,sans-serif}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.15;margin:0}
+.bar{position:sticky;top:0;z-index:5;background:var(--band);color:#fff;padding:10px max(4vw,14px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bar b{font-family:"Red Hat Display",system-ui,sans-serif}
+.prog{flex:1 1 180px;height:10px;background:#2c4270;border-radius:9px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--mag);transition:width .4s}
+.sheet{max-width:960px;margin:18px auto 60px;padding:0 max(3vw,12px);display:grid;gap:18px}
+.head{display:grid;grid-template-columns:5em minmax(0,1fr) 5em;border:2px solid var(--ink);background:var(--paper);border-radius:4px;text-align:center;font-weight:700}
+.head div{padding:10px 6px}.head div+div{border-left:2px solid var(--ink)}
+.name{display:flex;gap:10px;align-items:center;background:var(--paper);border-radius:12px;padding:12px 16px;border:1px solid var(--line)}
+.name input{flex:1}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,26px)}
+.card>h2{font-size:24px;margin-bottom:6px}
+.card>p{margin:6px 0 12px}
+.tag{display:inline-block;font:700 13px "Red Hat Text",system-ui,sans-serif;color:var(--mag);margin-bottom:4px}
+.info{border:2px solid var(--ink);border-radius:6px;padding:14px 18px;background:var(--paper)}
+.info h3{font-size:19px;margin-bottom:6px}.info ul{margin:4px 0;padding-left:1.3em}
+input,select{font:500 17px "Red Hat Text",system-ui,sans-serif;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:9px;padding:8px 10px;min-height:44px}
+input.r{border-color:var(--ok);background:var(--okbg)}input.f{border-color:var(--bad);background:var(--badbg)}
+input[type=range]{width:100%;accent-color:var(--mag);padding:0;border:0;min-height:36px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.b{font:700 16px "Red Hat Text",system-ui,sans-serif;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);padding:10px 16px;min-height:46px;cursor:pointer}
+.b.pri{background:var(--band);border-color:var(--band);color:#fff}
+.b.on{border-color:var(--mag);background:color-mix(in srgb,var(--mag) 12%,transparent)}
+.b.r{border-color:var(--ok);background:var(--okbg)}.b.f{border-color:var(--bad);background:var(--badbg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.fb{margin-top:12px;border-radius:10px;padding:10px 14px;font-weight:500}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.bad{background:var(--badbg);color:var(--bad)}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}
+.plot{width:100%;aspect-ratio:1/1;display:block;border-radius:10px;border:1px solid var(--line)}
+.big{display:flex;align-items:baseline;gap:12px}.big .n{font:700 clamp(54px,8vw,80px)/1 "Red Hat Display",system-ui,sans-serif;color:var(--mag)}
+.big .l{font:700 20px "Red Hat Display",system-ui,sans-serif}
+.term{font:700 22px "Red Hat Display",system-ui,sans-serif;color:var(--blue);margin:6px 0}
+.ctrl label{display:grid;grid-template-columns:2em minmax(0,1fr) 3em;gap:10px;align-items:center;font-weight:700;margin:6px 0}
+.ctrl output{text-align:right}
+.goals{display:grid;gap:8px;margin-top:10px}
+.goal{border:2px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.goal.done{border-color:var(--ok);background:var(--okbg);color:var(--ok);font-weight:700}
+.fill{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.fill input{width:5.5em;text-align:center}
+.grid6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gc{border:2px solid var(--line);border-radius:12px;padding:8px}
+.gc svg{width:100%;display:block}
+.gc .h{display:flex;justify-content:space-between;align-items:center;font:700 16px "Red Hat Display",system-ui,sans-serif;margin-bottom:4px}
+.nums{display:flex;gap:6px;margin-top:6px}
+.nums button{flex:1;min-width:0;padding:8px 0}
+.gc.r{border-color:var(--ok);background:var(--okbg)}.gc.f{border-color:var(--bad);background:var(--badbg)}
+.item{border-top:1px dashed var(--line);padding:14px 0}.item:first-of-type{border-top:0}
+.item h3{font-size:18px;margin-bottom:6px}.item h3 span{color:var(--soft);margin-right:6px}
+.tf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
+.tf:first-child{border-top:0}
+.ex{color:var(--soft);font-size:15px;grid-column:1/-1}
+.res table{width:100%;border-collapse:collapse;margin:10px 0}
+.res td,.res th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+.res td:last-child,.res th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.total{font:700 clamp(34px,6vw,48px) "Red Hat Display",system-ui,sans-serif;color:var(--mag)}
+sup{font-size:.68em}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.grid6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.grid6{grid-template-columns:minmax(0,1fr)}.tf{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<div class="bar"><b>Nullstellen interaktiv</b><div class="prog" aria-hidden="true"><i id="pg"></i></div><span id="pts">0 von 24 Punkten</span></div>
+<div class="sheet">
+  <div class="head"><div>TO</div><div>Wie viele Nullstellen hat der Graph?</div><div>AB</div></div>
+  <label class="name"><b>Name:</b><input id="nm" type="text" autocomplete="off" placeholder="Vor- und Nachname"></label>
+
+  <div class="info"><h3>Worauf es ankommt</h3><ul>
+    <li>Die Anzahl der Nullstellen hängt davon ab, wo die <b>Hoch- und Tiefpunkte</b> im Vergleich zur x-Achse liegen.</li>
+    <li>Liegt ein Hoch- oder Tiefpunkt <b>genau auf</b> der x-Achse, <b>berührt</b> der Graph sie dort (doppelte Nullstelle).</li>
+    <li>Das <b>Globalverhalten</b> (wohin der Graph für x → ±∞ läuft) verrät, ob die äußeren Äste die x-Achse noch schneiden.</li>
+  </ul></div>
+
+  <!-- Aufgabe 1 -->
+  <section class="card">
+    <span class="tag">Aufgabentyp 1 · Erkunden mit dem Schieberegler</span>
+    <h2>Aufgabe 1: Den Graphen nach oben und unten schieben</h2>
+    <p>Gegeben ist <b>f(x) = x<sup>4</sup> − 4x<sup>2</sup> + 3</b>. Verschieben Sie den Graphen mit dem Regler e, also g(x) = f(x) + e. Finden Sie Einstellungen für die drei Ziele und füllen Sie danach die Lücken aus.</p>
+    <div class="two">
+      <svg class="plot" id="p1" viewBox="0 0 400 400" role="img" aria-label="Graph von g"></svg>
+      <div>
+        <div class="big"><span class="n" id="n1">4</span><span class="l" id="l1">Nullstellen</span></div>
+        <div class="term" id="t1"></div>
+        <div class="ctrl"><label>e<input type="range" id="e1" min="-5" max="3" step="0.25" value="0"><output id="o1">0</output></label></div>
+        <div class="goals" id="g1"></div>
+      </div>
+    </div>
+    <div class="fill">Genau <b>drei</b> Nullstellen gibt es für e =<input id="i1a" inputmode="decimal">.</div>
+    <div class="fill">Der Graph <b>berührt</b> die x-Achse in beiden Tiefpunkten für e =<input id="i1b" inputmode="decimal">.</div>
+    <div class="row"><button class="b pri" id="c1">Überprüfen</button></div><div id="f1"></div>
+  </section>
+
+  <!-- Aufgabe 2 -->
+  <section class="card">
+    <span class="tag">Aufgabentyp 2 · Am Graphen ablesen</span>
+    <h2>Aufgabe 2: Wie viele Nullstellen sind es?</h2>
+    <p>Tippen Sie bei jedem Graphen auf die Anzahl der Nullstellen. Achten Sie genau auf Stellen, an denen der Graph die x-Achse nur berührt. Die Hoch- und Tiefpunkte sind orange markiert.</p>
+    <div class="grid6" id="g2"></div>
+    <div class="row" style="margin-top:12px"><button class="b pri" id="c2">Überprüfen</button></div><div id="f2"></div>
+  </section>
+
+  <!-- Aufgabe 3 -->
+  <section class="card">
+    <span class="tag">Aufgabentyp 3 · Ohne Graph entscheiden</span>
+    <h2>Aufgabe 3: Nur mit Hoch- und Tiefpunkten</h2>
+    <p>Hier gibt es keinen Graphen. Fertigen Sie im Heft eine kleine Skizze an: Zeichnen Sie die Punkte ein und denken Sie an das Globalverhalten. Wählen Sie dann die Anzahl der Nullstellen.</p>
+    <div id="g3"></div><div id="f3"></div>
+  </section>
+
+  <!-- Aufgabe 4 -->
+  <section class="card">
+    <span class="tag">Aufgabentyp 4 · Bereiche bestimmen</span>
+    <h2>Aufgabe 4: Für welche Werte von e …?</h2>
+    <p>Gegeben ist <b>f(x) = x<sup>3</sup> − 3x</b> mit dem Hochpunkt H(−1 | 2) und dem Tiefpunkt T(1 | −2). Untersuchen Sie g(x) = f(x) + e mit dem Regler und vervollständigen Sie die Sätze.</p>
+    <div class="two">
+      <svg class="plot" id="p4" viewBox="0 0 400 400" role="img" aria-label="Graph von g"></svg>
+      <div>
+        <div class="big"><span class="n" id="n4">3</span><span class="l" id="l4">Nullstellen</span></div>
+        <div class="term" id="t4"></div>
+        <div class="ctrl"><label>e<input type="range" id="e4" min="-4" max="4" step="0.25" value="0"><output id="o4">0</output></label></div>
+      </div>
+    </div>
+    <div class="fill">Genau <b>drei</b> Nullstellen für<input id="i4a" inputmode="decimal">&lt; e &lt;<input id="i4b" inputmode="decimal">.</div>
+    <div class="fill">Genau <b>zwei</b> Nullstellen für e =<input id="i4c" inputmode="decimal">oder e =<input id="i4d" inputmode="decimal">.</div>
+    <div class="fill">Genau <b>eine</b> Nullstelle für e &lt;<input id="i4e" inputmode="decimal">oder e &gt;<input id="i4f" inputmode="decimal">.</div>
+    <div class="row"><button class="b pri" id="c4">Überprüfen</button></div><div id="f4"></div>
+  </section>
+
+  <!-- Aufgabe 5 -->
+  <section class="card">
+    <span class="tag">Aufgabentyp 5 · Wahr oder falsch?</span>
+    <h2>Aufgabe 5: Stimmt das?</h2>
+    <p>Entscheiden Sie bei jeder Aussage, ob sie wahr oder falsch ist.</p>
+    <div id="g5"></div>
+    <div class="row" style="margin-top:12px"><button class="b pri" id="c5">Überprüfen</button></div><div id="f5"></div>
+  </section>
+
+  <section class="card res"><h2>Auswertung</h2>
+    <p>Bearbeiten und überprüfen Sie alle Aufgaben. Machen Sie am Ende einen Screenshot dieser Auswertung und laden Sie ihn in die TaskCard hoch.</p>
+    <div id="rt"></div></section>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const nf=v=>{const r=Math.round(v*100)/100;return (Object.is(r,-0)?0:r).toString().replace('.',',').replace('-','−')};
+const pn=s=>{s=(s||'').trim().replace(',','.').replace('−','-');return s===''?NaN:Number(s)};
+const sc={a1:0,a2:0,a3:0,a4:0,a5:0},MX={a1:5,a2:6,a3:4,a4:3,a5:6},TOT=24;
+function total(){const s=Object.values(sc).reduce((a,b)=>a+b,0);$('pts').textContent=`${s} von ${TOT} Punkten`;$('pg').style.width=(100*s/TOT)+'%';res()}
+// --- Zeichnen
+function plot(svg,o){
+ const [X0,X1,Y0,Y1]=o.v,W=+svg.viewBox.baseVal.width,kx=W/(X1-X0),ky=W/(Y1-Y0),sx=x=>(x-X0)*kx,sy=y=>(Y1-y)*ky,ys=o.ys||1;let h='';
+ for(let x=Math.ceil(X0);x<=X1;x++)h+=`<line x1="${sx(x)}" y1="0" x2="${sx(x)}" y2="${W}" stroke="var(--grid)"/>`;
+ for(let y=Math.ceil(Y0/ys)*ys;y<=Y1;y+=ys)h+=`<line x1="0" y1="${sy(y)}" x2="${W}" y2="${sy(y)}" stroke="var(--grid)"/>`;
+ h+=`<line x1="0" y1="${sy(0)}" x2="${W}" y2="${sy(0)}" stroke="var(--ink)" stroke-width="2.2"/><line x1="${sx(0)}" y1="0" x2="${sx(0)}" y2="${W}" stroke="var(--ink)" stroke-width="1.5"/>`;
+ if(o.lab!==false){for(let x=Math.ceil(X0);x<X1;x++)if(x)h+=`<text x="${sx(x)}" y="${sy(0)+14}" font-size="${o.fs||11}" text-anchor="middle" fill="var(--soft)">${nf(x)}</text>`;
+  for(let y=Math.ceil(Y0/ys)*ys;y<Y1;y+=ys)if(y)h+=`<text x="${sx(0)-5}" y="${sy(y)+4}" font-size="${o.fs||11}" text-anchor="end" fill="var(--soft)">${nf(y)}</text>`}
+ const cur=fn=>{let d='',pen=false;for(let x=X0;x<=X1+1e-9;x+=(X1-X0)/300){const y=fn(x);if(y>Y1+3||y<Y0-3){pen=false;continue}d+=(pen?'L':'M')+sx(x).toFixed(1)+' '+sy(y).toFixed(1);pen=true}return d};
+ if(o.ghost)h+=`<path d="${cur(o.ghost)}" fill="none" stroke="var(--ghost)" stroke-width="2" stroke-dasharray="6 5"/>`;
+ h+=`<path d="${cur(o.f)}" fill="none" stroke="var(--blue)" stroke-width="${o.sw||4}" stroke-linecap="round"/>`;
+ for(const x of (o.ex||[])){const y=o.f(x);if(y>Y0&&y<Y1)h+=`<circle cx="${sx(x)}" cy="${sy(y)}" r="${o.r||6}" fill="var(--or)" stroke="var(--paper)" stroke-width="2"/>`}
+ for(const x of (o.z||[]))h+=`<circle cx="${sx(x)}" cy="${sy(0)}" r="${(o.r||6)+2}" fill="var(--mag)" stroke="var(--paper)" stroke-width="2"/>`;
+ svg.innerHTML=h;
+}
+function zeros(fn,ex,a=-5,b=5){const z=[];let x0=a,y0=fn(a);for(let x=a+0.002;x<=b;x+=0.002){const y=fn(x);if(y0===0)z.push(x0);else if(y0*y<0){let lo=x0,hi=x;for(let k=0;k<50;k++){const m=(lo+hi)/2;fn(lo)*fn(m)<=0?hi=m:lo=m}z.push((lo+hi)/2)}x0=x;y0=y}
+ for(const e of ex)if(Math.abs(fn(e))<1e-9)z.push(e);
+ const u=[];for(const v of z.sort((p,q)=>p-q))if(!u.length||Math.abs(v-u[u.length-1])>1e-4)u.push(v);return u}
+// --- Aufgabe 1
+const f1=x=>x**4-4*x*x+3,ex1=[0,-Math.SQRT2,Math.SQRT2];let e1=0;const G1=[{t:'keine Nullstelle',n:0},{t:'genau drei Nullstellen',n:3},{t:'genau zwei Nullstellen',n:2}],got1=[false,false,false];
+function r1(){const g=x=>f1(x)+e1,z=zeros(g,ex1);
+ plot($('p1'),{v:[-3,3,-5,6],f:g,ghost:e1?f1:null,ex:ex1,z});
+ $('n1').textContent=z.length;$('l1').textContent=z.length===1?'Nullstelle':'Nullstellen';
+ $('t1').textContent=`g(x) = f(x)${e1?(e1>0?' + ':' − ')+nf(Math.abs(e1)):''}`;$('o1').textContent=nf(e1);
+ G1.forEach((x,i)=>{if(z.length===x.n)got1[i]=true});
+ $('g1').innerHTML=G1.map((x,i)=>`<div class="goal ${got1[i]?'done':''}"><span>Ziel: ${x.t}</span><span>${got1[i]?'✓':''}</span></div>`).join('');
+ sc.a1=got1.filter(Boolean).length+(chk1a?1:0)+(chk1b?1:0);total()}
+let chk1a=false,chk1b=false;
+$('e1').oninput=e=>{e1=+e.target.value;r1()};
+$('c1').onclick=()=>{const a=pn($('i1a').value),b=pn($('i1b').value);chk1a=a===-3;chk1b=b===1;
+ $('i1a').className=chk1a?'r':'f';$('i1b').className=chk1b?'r':'f';
+ const miss=got1.filter(x=>!x).length;
+ $('f1').innerHTML=`<div class="fb ${chk1a&&chk1b&&!miss?'ok':'bad'}">${chk1a&&chk1b?'Lücken richtig! ':'Tipp: Bei 3 Nullstellen liegt der Hochpunkt (0 | 3 + e) genau auf der x-Achse; beim Berühren liegen die Tiefpunkte (±√2 | −1 + e) darauf. '}${miss?`Es fehlen noch ${miss} Ziel(e) – bewegen Sie den Regler weiter.`:''}</div>`;r1()};
+// --- Aufgabe 2
+const A2=[
+ {f:x=>x**3-3*x+1,ex:[-1,1],n:3,v:[-3,3,-3,4]},
+ {f:x=>x**3-3*x+2,ex:[-1,1],n:2,v:[-3,3,-2,5]},
+ {f:x=>x**3-3*x+3,ex:[-1,1],n:1,v:[-3,3,-2,6]},
+ {f:x=>(x*x-2)**2,ex:[0,-Math.SQRT2,Math.SQRT2],n:2,v:[-3,3,-1.5,5]},
+ {f:x=>-(x*x)+2*x-3,ex:[1],n:0,v:[-2,4,-6,2]},
+ {f:x=>x**4-2*x*x,ex:[0,-1,1],n:3,v:[-2.5,2.5,-2,3]}];
+const s2=A2.map(()=>null);let chk2=false;
+function r2(){$('g2').innerHTML=A2.map((a,i)=>{const cl=chk2?(s2[i]===a.n?'r':'f'):'';return `<div class="gc ${cl}"><div class="h"><span>Graph ${'ABCDEF'[i]}</span><span>${chk2&&s2[i]!==a.n?'richtig: '+a.n:''}</span></div><svg viewBox="0 0 200 200" id="s2_${i}"></svg><div class="nums">${[0,1,2,3,4].map(k=>`<button class="b ${s2[i]===k?(chk2?(k===a.n?'r':'f'):'on'):''}" data-i="${i}" data-k="${k}" aria-label="${k} Nullstellen">${k}</button>`).join('')}</div></div>`}).join('');
+ A2.forEach((a,i)=>plot($('s2_'+i),{v:a.v,f:a.f,ex:a.ex,lab:false,sw:3.5,r:5}));
+ for(const b of $('g2').querySelectorAll('.nums button'))b.onclick=()=>{s2[+b.dataset.i]=+b.dataset.k;chk2=false;r2()}}
+$('c2').onclick=()=>{chk2=true;const r=A2.filter((a,i)=>s2[i]===a.n).length;sc.a2=r;r2();
+ $('f2').innerHTML=`<div class="fb ${r===6?'ok':'bad'}">${r} von 6 richtig. ${r===6?'Sehr gut!':'Tipp: Berührt der Graph die x-Achse in einem Hoch- oder Tiefpunkt, zählt diese Stelle als eine Nullstelle.'}</div>`;total()};
+// --- Aufgabe 3
+const A3=[
+ {t:'Ganzrationale Funktion 3. Grades, Leitkoeffizient positiv, Hochpunkt H(−1 | 2), Tiefpunkt T(2 | −3).',n:3,ex:'Der Graph kommt von unten, steigt über die x-Achse zum Hochpunkt (oberhalb), fällt zum Tiefpunkt (unterhalb) und steigt wieder: 3 Schnittstellen.'},
+ {t:'Ganzrationale Funktion 3. Grades, Leitkoeffizient positiv, Hochpunkt H(0 | 4), Tiefpunkt T(2 | 1).',n:1,ex:'Beide Extrempunkte liegen oberhalb der x-Achse. Nur der linke Ast (von unten kommend) schneidet die x-Achse: 1 Nullstelle.'},
+ {t:'Ganzrationale Funktion 4. Grades, Leitkoeffizient positiv, Tiefpunkte T₁(−1 | −2) und T₂(1 | −2), Hochpunkt H(0 | 1).',n:4,ex:'Beide Äste kommen von oben. Tiefpunkte unterhalb, Hochpunkt oberhalb: Der Graph schneidet die x-Achse viermal.'},
+ {t:'Ganzrationale Funktion 4. Grades, Leitkoeffizient negativ, Hochpunkte H₁(−2 | −1) und H₂(2 | −1), Tiefpunkt T(0 | −3).',n:0,ex:'Beide Äste gehen nach unten, und selbst die Hochpunkte liegen unterhalb der x-Achse: keine Nullstelle.'}];
+const s3=A3.map(()=>null);
+function r3(){$('g3').innerHTML=A3.map((a,i)=>`<div class="item"><h3><span>${'abcd'[i]})</span>${a.t}</h3><div class="nums" style="max-width:360px">${[0,1,2,3,4].map(k=>{let c='';if(s3[i]!==null){if(k===a.n)c='r';else if(k===s3[i])c='f'}return `<button class="b ${c}" data-i="${i}" data-k="${k}" ${s3[i]!==null?'disabled':''}>${k}</button>`}).join('')}</div>${s3[i]!==null?`<div class="fb ${s3[i]===a.n?'ok':'bad'}">${s3[i]===a.n?'Richtig! ':'Leider nicht. '}${a.ex}</div>`:''}</div>`).join('');
+ for(const b of $('g3').querySelectorAll('button'))b.onclick=()=>{s3[+b.dataset.i]=+b.dataset.k;sc.a3=A3.filter((a,i)=>s3[i]===a.n).length;r3();total()}}
+// --- Aufgabe 4
+const f4=x=>x**3-3*x;let e4=0;
+function r4(){const g=x=>f4(x)+e4,z=zeros(g,[-1,1]);plot($('p4'),{v:[-3,3,-5,5],f:g,ghost:e4?f4:null,ex:[-1,1],z});
+ $('n4').textContent=z.length;$('l4').textContent=z.length===1?'Nullstelle':'Nullstellen';$('o4').textContent=nf(e4);
+ $('t4').textContent=`g(x) = x³ − 3x${e4?(e4>0?' + ':' − ')+nf(Math.abs(e4)):''}`}
+$('e4').oninput=e=>{e4=+e.target.value;r4()};
+$('c4').onclick=()=>{const v=k=>pn($('i4'+k).value);let r=0;
+ const ok1=v('a')===-2&&v('b')===2;const ok2=[v('c'),v('d')].sort().join()===[-2,2].sort().join();const ok3=v('e')===-2&&v('f')===2;
+ [['a',ok1],['b',ok1],['c',ok2],['d',ok2],['e',ok3],['f',ok3]].forEach(([k,o])=>$('i4'+k).className=o?'r':'f');
+ r=(ok1?1:0)+(ok2?1:0)+(ok3?1:0);sc.a4=r;
+ $('f4').innerHTML=`<div class="fb ${r===3?'ok':'bad'}">${r} von 3 Sätzen richtig. ${r===3?'Super!':'Tipp: Entscheidend ist, wann der Hochpunkt (−1 | 2 + e) oder der Tiefpunkt (1 | −2 + e) genau auf der x-Achse liegt.'}</div>`;total()};
+// --- Aufgabe 5
+const A5=[
+ {t:'Eine Verschiebung in x-Richtung kann die Anzahl der Nullstellen verändern.',w:false,ex:'Der Graph wird nur seitlich verschoben – seine Lage zur x-Achse bleibt gleich.'},
+ {t:'Eine ganzrationale Funktion 3. Grades hat immer mindestens eine Nullstelle.',w:true,ex:'Die beiden Äste laufen in entgegengesetzte Richtungen (einer nach −∞, einer nach +∞), also muss der Graph die x-Achse kreuzen.'},
+ {t:'Eine ganzrationale Funktion 4. Grades kann fünf Nullstellen haben.',w:false,ex:'Eine Funktion vom Grad n hat höchstens n Nullstellen – hier also höchstens vier.'},
+ {t:'Spiegelt man einen Graphen an der x-Achse, bleibt die Anzahl der Nullstellen gleich.',w:true,ex:'Punkte auf der x-Achse bleiben bei der Spiegelung an der x-Achse liegen.'},
+ {t:'Die Funktion f(x) = x⁴ + 1 hat zwei Nullstellen.',w:false,ex:'x⁴ ist nie negativ, also ist x⁴ + 1 immer mindestens 1: keine Nullstelle.'},
+ {t:'Verschiebt man f(x) = x² − 4 um 4 nach oben, hat der neue Graph genau eine Nullstelle.',w:true,ex:'g(x) = x² hat den Scheitelpunkt (0 | 0) auf der x-Achse: genau eine (doppelte) Nullstelle.'}];
+const s5=A5.map(()=>null);let chk5=false;
+function r5(){$('g5').innerHTML=A5.map((a,i)=>{const c=v=>{if(s5[i]!==v)return '';if(!chk5)return 'on';return v===a.w?'r':'f'};return `<div class="tf"><span>${a.t.replace(/⁴/g,'<sup>4</sup>').replace(/²/g,'<sup>2</sup>')}</span><div class="row"><button class="b ${c(true)}" data-i="${i}" data-v="1">wahr</button><button class="b ${c(false)}" data-i="${i}" data-v="0">falsch</button></div>${chk5&&s5[i]!==null?`<div class="ex">${s5[i]===a.w?'✓':'✗'} ${a.ex}</div>`:''}</div>`}).join('');
+ for(const b of $('g5').querySelectorAll('button'))b.onclick=()=>{s5[+b.dataset.i]=b.dataset.v==='1';chk5=false;r5()}}
+$('c5').onclick=()=>{chk5=true;const r=A5.filter((a,i)=>s5[i]===a.w).length;sc.a5=r;r5();$('f5').innerHTML=`<div class="fb ${r===6?'ok':'bad'}">${r} von 6 richtig.${r<6?' Lesen Sie die Begründungen unter den Aussagen und verbessern Sie Ihre Antworten.':''}</div>`;total()};
+// --- Auswertung
+function res(){const nm=$('nm').value.trim().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const s=Object.values(sc).reduce((a,b)=>a+b,0);
+ const L=[['1 · Erkunden mit dem Schieberegler','a1'],['2 · Am Graphen ablesen','a2'],['3 · Ohne Graph entscheiden','a3'],['4 · Bereiche bestimmen','a4'],['5 · Wahr oder falsch','a5']];
+ $('rt').innerHTML=`${nm?`<p><b>${nm}</b></p>`:''}<table><thead><tr><th>Aufgabe</th><th>Punkte</th></tr></thead><tbody>${L.map(([t,k])=>`<tr><td>${t}</td><td>${sc[k]} / ${MX[k]}</td></tr>`).join('')}</tbody></table><div class="total">${s} / ${TOT}</div><p>${s===TOT?'Hervorragend – alles richtig!':s>=18?'Gut gemacht! Schauen Sie sich die Fehler noch einmal an.':'Lesen Sie den Kasten „Worauf es ankommt“ noch einmal und verbessern Sie die markierten Aufgaben.'}</p>`}
+$('nm').oninput=res;
+r1();r2();r3();r4();r5();total();
+}
+</script>
+</body>
+</html>
